@@ -1,0 +1,11 @@
+[package]
+name = "edr-respond-linux"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+chrono.workspace = true
+edr-core = { path = "../edr-core" }
+tokio.workspace = true

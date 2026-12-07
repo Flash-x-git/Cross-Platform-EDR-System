@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lightweight Cross-Platform EDR</title>
+  <style>
+    :root {
+      --bg: #0b1120; --card: #111827; --border: #1f2937;
+      --text: #e5e7eb; --muted: #9ca3af; --accent: #38bdf8;
+      --crit: #ef4444; --high: #f97316; --med: #eab308; --low: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .subtitle { color: var(--muted); font-size: 0.85rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .metric-label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+    .metric-val { font-size: 1.5rem; font-weight: 700; margin-top: 4px; color: var(--accent); }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    select, button {
+      background: #1f2937; color: var(--text); border: 1px solid #374151;
+      border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 0.85rem;
+    }
+    button:hover { border-color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+    .sev-critical { background: rgba(239,68,68,.2); color: var(--crit); }
+    .sev-high { background: rgba(249,115,22,.2); color: var(--high); }
+    .sev-medium { background: rgba(234,179,8,.2); color: var(--med); }
+    .sev-low { background: rgba(34,197,94,.2); color: var(--low); }
+    .mitre { background: rgba(56,189,248,.15); color: var(--accent); font-family: monospace; }
+    .section { margin-bottom: 20px; }
+    .section h2 { font-size: 1.05rem; margin: 0 0 10px 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Lightweight Cross-Platform EDR</h1>
+      <div class="subtitle">Shared Rust Core &middot; eBPF (Linux) &amp; ETW (Windows) &middot; MITRE ATT&amp;CK</div>
+    </div>
+    <div class="controls">
+      <label for="modeSelect" class="subtitle">Response Mode:</label>
+      <select id="modeSelect" onchange="changeMode(this.value)">
+        <option value="monitor">Monitor (Default)</option>
+        <option value="dry_run">Dry-Run</option>
+        <option value="enforce">Enforce (Guarded)</option>
+      </select>
+      <button onclick="refresh()">Refresh</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card"><div class="metric-label">Platform / Sensor</div><div class="metric-val" id="mPlatform">-</div></div>
+    <div class="card"><div class="metric-label">Events Captured</div><div class="metric-val" id="mEvents">0</div></div>
+    <div class="card"><div class="metric-label">Process Tree Nodes</div><div class="metric-val" id="mProcs">0</div></div>
+    <div class="card"><div class="metric-label">Rules Loaded</div><div class="metric-val" id="mRules">0</div></div>
+    <div class="card"><div class="metric-label">Circuit Breaker</div><div class="metric-val" id="mCircuit">OK</div></div>
+  </div>
+
+  <div class="card section">
+    <h2>Live Detections (MITRE ATT&amp;CK)</h2>
+    <table>
+      <thead>
+        <tr><th>Time</th><th>Severity</th><th>MITRE</th><th>Rule</th><th>Process &amp; Lineage</th><th>Summary</th></tr>
+      </thead>
+      <tbody id="alertsBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card section">
+    <h2>Guarded Response Queue</h2>
+    <table>
+      <thead>
+        <tr><th>Time</th><th>Action</th><th>Status</th><th>Target</th><th>Details</th><th>Controls</th></tr>
+      </thead>
+      <tbody id="responsesBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function changeMode(mode) {
+      await fetch('/api/mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode })
+      });
+      refresh();
+    }
+    async function approve(id) {
+      await fetch(`/api/responses/${id}/approve`, { method: 'POST' });
+      refresh();
+    }
+    async function undo(id) {
+      await fetch(`/api/responses/${id}/undo`, { method: 'POST' });
+      refresh();
+    }
+    async function refresh() {
+      const [st, alerts, resps] = await Promise.all([
+        fetch('/api/status').then(r => r.json()),
+        fetch('/api/alerts').then(r => r.json()),
+        fetch('/api/responses').then(r => r.json()),
+      ]);
+      document.getElementById('modeSelect').value = st.mode;
+      document.getElementById('mPlatform').textContent = `${st.platform} (${st.sensor.sensor_name || 'init'})`;
+      document.getElementById('mEvents').textContent = st.sensor.events_captured || st.events_stored;
+      document.getElementById('mProcs').textContent = st.process_tree_nodes;
+      document.getElementById('mRules').textContent = st.rules_loaded;
+      document.getElementById('mCircuit').textContent = st.circuit_tripped ? 'TRIPPED' : 'OK';
+
+      document.getElementById('alertsBody').innerHTML = alerts.map(a => `
+        <tr>
+          <td class="mono">${new Date(a.timestamp).toLocaleTimeString()}</td>
+          <td><span class="badge sev-${a.severity}">${a.severity.toUpperCase()} (${a.score})</span></td>
+          <td><span class="badge mitre">${a.mitre_id}</span></td>
+          <td><strong>${a.rule_name}</strong><div class="subtitle">${a.mitre_tactic}</div></td>
+          <td class="mono">${a.lineage}</td>
+          <td>${a.summary}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="subtitle">No alerts yet.</td></tr>';
+
+      document.getElementById('responsesBody').innerHTML = resps.map(r => `
+        <tr>
+          <td class="mono">${new Date(r.timestamp).toLocaleTimeString()}</td>
+          <td class="mono">${r.action}</td>
+          <td><span class="badge mitre">${r.status}</span></td>
+          <td class="mono">${r.process_name} (${r.pid})</td>
+          <td>${r.details}</td>
+          <td>
+            <button onclick="approve('${r.id}')">Approve</button>
+            <button onclick="undo('${r.id}')">Undo</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="subtitle">No response records yet.</td></tr>';
+    }
+    refresh();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>

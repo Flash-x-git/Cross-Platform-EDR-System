@@ -1,0 +1,18 @@
+[package]
+name = "edr-agent"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+clap = { version = "4.5", features = ["derive"] }
+edr-core = { path = "../edr-core" }
+edr-respond-linux = { path = "../edr-respond-linux" }
+edr-respond-windows = { path = "../edr-respond-windows" }
+edr-sensor-linux = { path = "../edr-sensor-linux" }
+edr-sensor-windows = { path = "../edr-sensor-windows" }
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

@@ -1,0 +1,25 @@
+# Rust / Cargo
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Runtime / DB / Evidence / Logs
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+/quarantine/
+/evidence/
+/logs/
+
+# Secrets
+.env
+.env.*

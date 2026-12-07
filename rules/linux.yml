@@ -1,0 +1,159 @@
+rules:
+  - id: LNX-001
+    name: Interactive Reverse Shell Command
+    description: Detects bash/sh/nc/python reverse shell invocations.
+    mitre_id: T1059.004
+    mitre_tactic: Execution
+    platform: linux
+    event_kind: process_start
+    severity: critical
+    score: 95
+    action: kill
+    conditions:
+      cmdline_contains_any: ["/dev/tcp/", "nc -e", "ncat -e", "mkfifo /tmp/", "pty.spawn("]
+
+  - id: LNX-002
+    name: Curl or Wget Pipe to Shell
+    description: Detects downloading and immediately piping remote scripts to a shell.
+    mitre_id: T1105
+    mitre_tactic: Command and Control
+    platform: linux
+    event_kind: process_start
+    severity: high
+    score: 85
+    action: kill
+    conditions:
+      process_names: ["curl", "wget", "sh", "bash"]
+      cmdline_contains_any: ["| sh", "| bash", "-o /tmp/", "-o /dev/shm/"]
+
+  - id: LNX-003
+    name: Cron Persistence Modification
+    description: Detects writes to cron directories or crontab invocation.
+    mitre_id: T1053.003
+    mitre_tactic: Persistence
+    platform: linux
+    event_kind: file_op
+    severity: high
+    score: 80
+    action: alert_only
+    conditions:
+      path_contains_any: ["/etc/cron", "/var/spool/cron"]
+
+  - id: LNX-004
+    name: Sensitive Credential File Access (/etc/shadow)
+    description: Detects non-standard access to /etc/shadow or /etc/gshadow.
+    mitre_id: T1003.008
+    mitre_tactic: Credential Access
+    platform: linux
+    event_kind: file_op
+    severity: high
+    score: 82
+    action: alert_only
+    conditions:
+      path_contains_any: ["/etc/shadow", "/etc/gshadow"]
+
+  - id: LNX-005
+    name: Sudoers Modification
+    description: Detects tampering with /etc/sudoers or /etc/sudoers.d/.
+    mitre_id: T1548.003
+    mitre_tactic: Privilege Escalation
+    platform: linux
+    event_kind: file_op
+    severity: critical
+    score: 90
+    action: alert_only
+    conditions:
+      path_contains_any: ["/etc/sudoers"]
+
+  - id: LNX-006
+    name: Systemd Service Persistence
+    description: Detects creation or modification of systemd unit files.
+    mitre_id: T1543.002
+    mitre_tactic: Persistence
+    platform: linux
+    event_kind: file_op
+    severity: high
+    score: 78
+    action: alert_only
+    conditions:
+      path_contains_any: ["/etc/systemd/system/", "/lib/systemd/system/"]
+
+  - id: LNX-007
+    name: SSH Authorized Keys Tampering
+    description: Detects modifications to SSH authorized_keys for persistence.
+    mitre_id: T1098.004
+    mitre_tactic: Persistence
+    platform: linux
+    event_kind: file_op
+    severity: high
+    score: 84
+    action: alert_only
+    conditions:
+      path_contains_any: ["/.ssh/authorized_keys"]
+
+  - id: LNX-008
+    name: Shell History Clearing
+    description: Detects attempts to clear bash/zsh history to evade detection.
+    mitre_id: T1070.003
+    mitre_tactic: Defense Evasion
+    platform: linux
+    event_kind: process_start
+    severity: medium
+    score: 68
+    action: alert_only
+    conditions:
+      cmdline_contains_any: ["history -c", "unset histfile", "rm -f ~/.bash_history", "> ~/.bash_history"]
+
+  - id: LNX-009
+    name: LD_PRELOAD Shared Object Hijacking
+    description: Detects LD_PRELOAD injection or /etc/ld.so.preload modification.
+    mitre_id: T1574.006
+    mitre_tactic: Persistence
+    platform: linux
+    event_kind: process_start
+    severity: critical
+    score: 90
+    action: kill
+    conditions:
+      cmdline_contains_any: ["ld_preload=", "/etc/ld.so.preload"]
+
+  - id: LNX-010
+    name: Execution from Shared Memory or Temp Directory
+    description: Detects binaries executed directly from /dev/shm or /tmp.
+    mitre_id: T1036
+    mitre_tactic: Defense Evasion
+    platform: linux
+    event_kind: process_start
+    severity: high
+    score: 75
+    action: quarantine
+    conditions:
+      image_contains: ["/dev/shm/", "/tmp/."]
+
+  - id: LNX-011
+    name: Container Escape / Namespace Manipulation
+    description: Detects nsenter or unshare usage indicative of container escape attempts.
+    mitre_id: T1611
+    mitre_tactic: Privilege Escalation
+    platform: linux
+    event_kind: process_start
+    severity: critical
+    score: 92
+    action: kill
+    conditions:
+      process_names: ["nsenter", "unshare"]
+      cmdline_contains_any: ["--mount", "--pid", "--net", "-t 1"]
+
+  - id: LNX-012
+    name: Suspicious Outbound C2 Connection
+    description: Detects outbound connections to common reverse-shell ports.
+    mitre_id: T1071.001
+    mitre_tactic: Command and Control
+    platform: linux
+    event_kind: net_connect
+    severity: critical
+    score: 88
+    action: isolate
+    conditions:
+      dst_ports_any: [4444, 5555, 6666, 9001, 1337, 31337]
+      dst_ip_external: true

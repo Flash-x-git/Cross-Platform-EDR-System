@@ -1,0 +1,14 @@
+[package]
+name = "edr-sensor-windows"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+edr-core = { path = "../edr-core" }
+tokio.workspace = true
+tracing.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+ferrisetw = "1.2"

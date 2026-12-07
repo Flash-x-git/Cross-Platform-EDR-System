@@ -1,0 +1,125 @@
+rules:
+  - id: WIN-001
+    name: Encoded PowerShell Execution
+    description: Detects PowerShell invoked with encoded command flags often used to obfuscate payloads.
+    mitre_id: T1059.001
+    mitre_tactic: Execution
+    platform: windows
+    event_kind: process_start
+    severity: high
+    score: 85
+    action: kill
+    conditions:
+      process_names: ["powershell.exe", "pwsh.exe"]
+      cmdline_contains_any: ["-enc", "-encodedcommand", "frombase64string", "-w hidden"]
+
+  - id: WIN-002
+    name: Certutil Ingress Tool Transfer
+    description: Detects abuse of certutil.exe to download remote payloads.
+    mitre_id: T1105
+    mitre_tactic: Command and Control
+    platform: windows
+    event_kind: process_start
+    severity: high
+    score: 80
+    action: kill
+    conditions:
+      process_names: ["certutil.exe"]
+      cmdline_contains_any: ["-urlcache", "-split", "http://", "https://"]
+
+  - id: WIN-003
+    name: Suspicious Shell Spawned by Office or Browser
+    description: Detects command shells spawned by document readers or browsers.
+    mitre_id: T1059.003
+    mitre_tactic: Execution
+    platform: windows
+    event_kind: process_start
+    severity: critical
+    score: 92
+    action: kill
+    conditions:
+      process_names: ["cmd.exe", "powershell.exe", "wscript.exe", "cscript.exe", "mshta.exe"]
+      parent_names: ["winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe", "chrome.exe", "msedge.exe"]
+
+  - id: WIN-004
+    name: LSASS Memory Access / Credential Dumping
+    description: Detects tools attempting to dump credentials from LSASS.
+    mitre_id: T1003.001
+    mitre_tactic: Credential Access
+    platform: windows
+    event_kind: process_start
+    severity: critical
+    score: 95
+    action: kill
+    conditions:
+      cmdline_contains_any: ["sekurlsa", "lsass.dmp", "procdump", "comsvcs.dll,minidump"]
+
+  - id: WIN-005
+    name: Registry Run Key Persistence
+    description: Detects writes to Windows Run/RunOnce autostart registry keys.
+    mitre_id: T1547.001
+    mitre_tactic: Persistence
+    platform: windows
+    event_kind: registry_op
+    severity: high
+    score: 78
+    action: alert_only
+    conditions:
+      key_contains_any: ["\\currentversion\\run", "\\currentversion\\runonce"]
+
+  - id: WIN-006
+    name: Scheduled Task Creation via schtasks
+    description: Detects creation of scheduled tasks for persistence or lateral movement.
+    mitre_id: T1053.005
+    mitre_tactic: Persistence
+    platform: windows
+    event_kind: process_start
+    severity: medium
+    score: 70
+    action: alert_only
+    conditions:
+      process_names: ["schtasks.exe"]
+      cmdline_contains_any: ["/create", "-create"]
+
+  - id: WIN-007
+    name: Rundll32 Proxy Execution
+    description: Detects suspicious rundll32 execution referencing scriptlets or temp paths.
+    mitre_id: T1218.011
+    mitre_tactic: Defense Evasion
+    platform: windows
+    event_kind: process_start
+    severity: high
+    score: 82
+    action: kill
+    conditions:
+      process_names: ["rundll32.exe"]
+      cmdline_contains_any: ["javascript:", "vbscript:", "\\appdata\\local\\temp", "http://", "https://"]
+
+  - id: WIN-008
+    name: Reverse Shell / Suspicious Outbound C2 Port
+    description: Detects outbound connections to common C2/reverse-shell ports from scripting or shell processes.
+    mitre_id: T1071.001
+    mitre_tactic: Command and Control
+    platform: windows
+    event_kind: net_connect
+    severity: critical
+    score: 90
+    action: isolate
+    conditions:
+      dst_ports_any: [4444, 5555, 6666, 9001, 1337, 31337]
+      dst_ip_external: true
+
+  - id: WIN-009
+    name: Rapid Mass File Modification (Ransomware Behavior)
+    description: Detects a single process modifying many files in a short time window.
+    mitre_id: T1486
+    mitre_tactic: Impact
+    platform: windows
+    event_kind: file_op
+    severity: critical
+    score: 94
+    action: kill
+    conditions:
+      path_contains_any: ["\\users\\", "\\desktop\\", "\\documents\\"]
+      threshold_count: 15
+      threshold_window_secs: 5
