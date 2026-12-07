@@ -1,0 +1,17 @@
+[package]
+name = "edr-desktop"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+edr-core = { path = "../edr-core" }
+edr-respond-linux = { path = "../edr-respond-linux" }
+edr-respond-windows = { path = "../edr-respond-windows" }
+edr-sensor-linux = { path = "../edr-sensor-linux" }
+edr-sensor-windows = { path = "../edr-sensor-windows" }
+serde_json.workspace = true
+tao = "0.30"
+tokio.workspace = true
+wry = "0.47"
