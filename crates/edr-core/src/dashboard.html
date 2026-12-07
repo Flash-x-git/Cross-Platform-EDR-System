@@ -3,88 +3,477 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lightweight Cross-Platform EDR</title>
+  <title>Lightweight Cross-Platform EDR — SOC Console</title>
   <style>
     :root {
-      --bg: #0b1120; --card: #111827; --border: #1f2937;
-      --text: #e5e7eb; --muted: #9ca3af; --accent: #38bdf8;
-      --crit: #ef4444; --high: #f97316; --med: #eab308; --low: #22c55e;
+      --bg-0: #050811;
+      --bg-1: #0b1120;
+      --bg-2: #111827;
+      --bg-3: #1a2333;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(56, 189, 248, 0.35);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.18);
+      --indigo: #818cf8;
+      --crit: #ef4444;
+      --high: #f97316;
+      --med: #eab308;
+      --low: #22c55e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
-    h1 { margin: 0; font-size: 1.4rem; }
-    .subtitle { color: var(--muted); font-size: 0.85rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
-    .metric-label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
-    .metric-val { font-size: 1.5rem; font-weight: 700; margin-top: 4px; color: var(--accent); }
-    .controls { display: flex; gap: 8px; align-items: center; }
-    select, button {
-      background: #1f2937; color: var(--text); border: 1px solid #374151;
-      border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 0.85rem;
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: var(--bg-0); color: var(--text); font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+    body { display: flex; overflow: hidden; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 230px; flex-shrink: 0;
+      background: linear-gradient(180deg, #090e1b 0%, #060a14 100%);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 18px 14px;
     }
-    button:hover { border-color: var(--accent); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    th { color: var(--muted); font-weight: 600; }
-    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
-    .sev-critical { background: rgba(239,68,68,.2); color: var(--crit); }
-    .sev-high { background: rgba(249,115,22,.2); color: var(--high); }
-    .sev-medium { background: rgba(234,179,8,.2); color: var(--med); }
-    .sev-low { background: rgba(34,197,94,.2); color: var(--low); }
-    .mitre { background: rgba(56,189,248,.15); color: var(--accent); font-family: monospace; }
-    .section { margin-bottom: 20px; }
-    .section h2 { font-size: 1.05rem; margin: 0 0 10px 0; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+    .brand {
+      display: flex; align-items: center; gap: 11px; padding: 4px 6px 18px;
+      border-bottom: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: radial-gradient(circle at 30% 30%, #0ea5e9, #0369a1);
+      display: grid; place-items: center;
+      box-shadow: 0 0 18px rgba(14, 165, 233, 0.45);
+      flex-shrink: 0;
+    }
+    .brand-title { font-weight: 700; font-size: 0.96rem; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 0.72rem; color: var(--cyan); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+
+    .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .nav-btn {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 12px; border-radius: 9px;
+      background: transparent; border: 1px solid transparent;
+      color: var(--muted); font-size: 0.87rem; font-weight: 500;
+      cursor: pointer; text-align: left; transition: all 0.15s ease;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(56,189,248,0.16), rgba(56,189,248,0.04));
+      border-color: rgba(56,189,248,0.3); color: var(--text);
+    }
+    .nav-left { display: flex; align-items: center; gap: 10px; }
+    .nav-pill {
+      font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(148,163,184,0.15); color: var(--text);
+    }
+    .nav-pill.crit { background: rgba(239,68,68,0.22); color: #fca5a5; }
+
+    .sidebar-foot {
+      border-top: 1px solid var(--border); padding-top: 14px; font-size: 0.75rem; color: var(--dim);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .pulse-row { display: flex; align-items: center; gap: 8px; color: #86efac; font-weight: 600; }
+    .pulse-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--low);
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    /* Main area */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+    .topbar {
+      height: 62px; flex-shrink: 0;
+      background: rgba(11, 17, 32, 0.85); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 22px; gap: 14px;
+    }
+    .top-title { display: flex; align-items: center; gap: 12px; }
+    .top-title h1 { margin: 0; font-size: 1.08rem; font-weight: 700; }
+    .os-chip {
+      font-size: 0.74rem; font-family: var(--mono); padding: 3px 9px; border-radius: 6px;
+      background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.28); color: var(--cyan);
+    }
+
+    .top-controls { display: flex; align-items: center; gap: 12px; }
+    .seg {
+      display: inline-flex; background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 3px; gap: 2px;
+    }
+    .seg button {
+      border: 0; background: transparent; color: var(--muted); font-size: 0.78rem;
+      font-weight: 600; padding: 5px 11px; border-radius: 6px; cursor: pointer; transition: 0.15s;
+    }
+    .seg button.active { background: var(--bg-3); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+    .seg button.active[data-mode="monitor"] { color: #38bdf8; }
+    .seg button.active[data-mode="dry_run"] { color: #eab308; }
+    .seg button.active[data-mode="enforce"] { background: rgba(239,68,68,0.2); color: #fca5a5; }
+
+    .btn {
+      background: var(--bg-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { border-color: var(--cyan); background: var(--bg-3); }
+    .btn-primary { background: rgba(14,165,233,0.18); border-color: rgba(56,189,248,0.45); color: var(--cyan); }
+    .btn-danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+
+    .content { flex: 1; overflow-y: auto; padding: 20px 22px 28px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    @media (max-width: 1120px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: linear-gradient(160deg, rgba(17,24,39,0.95), rgba(11,17,32,0.95));
+      border: 1px solid var(--border); border-radius: 12px; padding: 15px 16px;
+      position: relative; overflow: hidden;
+    }
+    .kpi::after {
+      content: ""; position: absolute; inset: 0 0 auto 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: 0.45;
+    }
+    .kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 1.65rem; font-weight: 700; margin-top: 6px; line-height: 1.15; }
+    .kpi-sub { font-size: 0.75rem; color: var(--dim); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Two-column dashboard row */
+    .row-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 1050px) { .row-2 { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--bg-1); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 18px;
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; gap: 10px; flex-wrap: wrap;
+    }
+    .panel-title { font-size: 0.95rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .panel-sub { font-size: 0.76rem; color: var(--muted); }
+
+    /* Severity bars */
+    .sev-bars { display: flex; flex-direction: column; gap: 10px; }
+    .sev-row { display: grid; grid-template-columns: 78px 1fr 38px; align-items: center; gap: 10px; font-size: 0.8rem; }
+    .bar-track { height: 8px; background: rgba(255,255,255,0.06); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    /* Lineage Chain Pills */
+    .lineage { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-family: var(--mono); font-size: 0.75rem; }
+    .proc-node {
+      background: var(--bg-3); border: 1px solid var(--border); border-radius: 5px;
+      padding: 2px 7px; color: #e2e8f0;
+    }
+    .proc-arrow { color: var(--cyan); font-weight: 700; }
+
+    /* Filter toolbar */
+    .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .input {
+      background: var(--bg-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; outline: none; min-width: 210px;
+    }
+    .input:focus { border-color: var(--cyan); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th {
+      text-align: left; padding: 9px 10px; color: var(--muted); font-weight: 600;
+      font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 10px; border-bottom: 1px solid rgba(148,163,184,0.08); vertical-align: middle; }
+    tbody tr { transition: background 0.12s; cursor: pointer; }
+    tbody tr:hover { background: rgba(56,189,248,0.06); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: 999px; font-size: 0.71rem; font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .sev-critical { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .sev-high { background: rgba(249,115,22,0.18); color: #fdba74; border: 1px solid rgba(249,115,22,0.35); }
+    .sev-medium { background: rgba(234,179,8,0.18); color: #fde047; border: 1px solid rgba(234,179,8,0.35); }
+    .sev-low { background: rgba(34,197,94,0.18); color: #86efac; border: 1px solid rgba(34,197,94,0.35); }
+    .mitre-tag {
+      font-family: var(--mono); background: rgba(56,189,248,0.13);
+      color: var(--cyan); border: 1px solid rgba(56,189,248,0.3);
+      padding: 2px 7px; border-radius: 5px; font-size: 0.74rem; font-weight: 600;
+    }
+    .status-tag {
+      font-family: var(--mono); font-size: 0.72rem; padding: 2px 7px; border-radius: 5px;
+      background: rgba(129,140,248,0.14); color: #c7d2fe; border: 1px solid rgba(129,140,248,0.3);
+    }
+
+    /* MITRE Matrix Grid */
+    .mitre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    .mitre-card {
+      background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      transition: border-color 0.15s;
+    }
+    .mitre-card.triggered {
+      border-color: rgba(239,68,68,0.55);
+      background: linear-gradient(180deg, rgba(239,68,68,0.09), var(--bg-2));
+    }
+    .mitre-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+
+    /* Slide-over Forensic Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; justify-content: flex-end; z-index: 50;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: 460px; max-width: 92vw; background: var(--bg-1); border-left: 1px solid var(--border-strong);
+      height: 100%; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+    }
+    .kv { background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .kv-k { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .kv-v { font-family: var(--mono); font-size: 0.8rem; word-break: break-all; }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Lightweight Cross-Platform EDR</h1>
-      <div class="subtitle">Shared Rust Core &middot; eBPF (Linux) &amp; ETW (Windows) &middot; MITRE ATT&amp;CK</div>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Lightweight EDR</div>
+        <div class="brand-sub">Rust Core v0.1.0</div>
+      </div>
     </div>
-    <div class="controls">
-      <label for="modeSelect" class="subtitle">Response Mode:</label>
-      <select id="modeSelect" onchange="changeMode(this.value)">
-        <option value="monitor">Monitor (Default)</option>
-        <option value="dry_run">Dry-Run</option>
-        <option value="enforce">Enforce (Guarded)</option>
-      </select>
-      <button onclick="refresh()">Refresh</button>
-    </div>
-  </header>
 
-  <div class="grid">
-    <div class="card"><div class="metric-label">Platform / Sensor</div><div class="metric-val" id="mPlatform">-</div></div>
-    <div class="card"><div class="metric-label">Events Captured</div><div class="metric-val" id="mEvents">0</div></div>
-    <div class="card"><div class="metric-label">Process Tree Nodes</div><div class="metric-val" id="mProcs">0</div></div>
-    <div class="card"><div class="metric-label">Rules Loaded</div><div class="metric-val" id="mRules">0</div></div>
-    <div class="card"><div class="metric-label">Circuit Breaker</div><div class="metric-val" id="mCircuit">OK</div></div>
+    <nav class="nav">
+      <button class="nav-btn active" onclick="switchView('overview', this)">
+        <span class="nav-left">SOC Overview</span>
+      </button>
+      <button class="nav-btn" onclick="switchView('alerts', this)">
+        <span class="nav-left">Live Detections</span>
+        <span class="nav-pill crit" id="navAlertsCount">0</span>
+      </button>
+      <button class="nav-btn" onclick="switchView('responses', this)">
+        <span class="nav-left">Response Queue</span>
+        <span class="nav-pill" id="navRespsCount">0</span>
+      </button>
+      <button class="nav-btn" onclick="switchView('processes', this)">
+        <span class="nav-left">Process Tree</span>
+        <span class="nav-pill" id="navProcsCount">0</span>
+      </button>
+      <button class="nav-btn" onclick="switchView('mitre', this)">
+        <span class="nav-left">MITRE ATT&amp;CK</span>
+        <span class="nav-pill" id="navRulesCount">0</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="pulse-row"><span class="pulse-dot"></span> Agent Online</div>
+      <div>Sensors: eBPF (Linux) &amp; ETW (Win)</div>
+      <div>Guardrails: Protected List + CB</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="top-title">
+        <h1 id="viewTitle">SOC Overview</h1>
+        <span class="os-chip" id="osChip">windows &middot; etw</span>
+      </div>
+      <div class="top-controls">
+        <div class="seg" id="modeSeg">
+          <button data-mode="monitor" onclick="changeMode('monitor')">Monitor</button>
+          <button data-mode="dry_run" onclick="changeMode('dry_run')">Dry-Run</button>
+          <button data-mode="enforce" onclick="changeMode('enforce')">Enforce</button>
+        </div>
+        <button class="btn btn-primary" onclick="refresh()">Refresh</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- OVERVIEW -->
+      <section id="view-overview" class="view active">
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Risk Posture</div>
+            <div class="kpi-val" id="kRisk" style="color:var(--crit)">0</div>
+            <div class="kpi-sub" id="kRiskSub">Max alert score (0-100)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Active Alerts</div>
+            <div class="kpi-val" id="kAlerts" style="color:var(--high)">0</div>
+            <div class="kpi-sub" id="kCritSub">0 critical detections</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Events Captured</div>
+            <div class="kpi-val" id="kEvents" style="color:var(--cyan)">0</div>
+            <div class="kpi-sub" id="kSensorName">Sensor initializing</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Process Tree</div>
+            <div class="kpi-val" id="kProcs" style="color:var(--indigo)">0</div>
+            <div class="kpi-sub">(pid, start_time) tracked</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Circuit Breaker</div>
+            <div class="kpi-val" id="kCircuit" style="color:var(--low)">OK</div>
+            <div class="kpi-sub" id="kRulesSub">21 ATT&amp;CK rules active</div>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Recent High-Priority Detections</h2>
+                <div class="panel-sub">Click any row to inspect forensic lineage &amp; response actions</div>
+              </div>
+              <button class="btn" onclick="switchView('alerts', document.querySelectorAll('.nav-btn')[1])">View All</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Severity</th><th>MITRE</th><th>Rule</th><th>Process Lineage</th></tr></thead>
+                <tbody id="overviewAlertsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Severity &amp; Tactic Telemetry</h2>
+                <div class="panel-sub">Real-time distribution across active alerts</div>
+              </div>
+            </div>
+            <div class="sev-bars" id="sevBars"></div>
+            <div style="margin-top:18px; border-top:1px solid var(--border); padding-top:14px;">
+              <div class="panel-sub" style="margin-bottom:8px; text-transform:uppercase; font-weight:600;">Active Tactics</div>
+              <div id="tacticChips" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ALERTS -->
+      <section id="view-alerts" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Live Detections (MITRE ATT&amp;CK)</h2>
+              <div class="panel-sub">Behavioral YAML detections enriched with full process lineage</div>
+            </div>
+            <div class="toolbar">
+              <input class="input" id="alertSearch" placeholder="Search rule, MITRE ID, process..." oninput="renderAlerts()" />
+              <select class="input" style="min-width:130px" id="sevFilter" onchange="renderAlerts()">
+                <option value="all">All Severities</option>
+                <option value="critical">Critical</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Time</th><th>Severity</th><th>MITRE</th><th>Rule</th><th>Process Lineage</th><th>Summary</th></tr></thead>
+              <tbody id="alertsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESPONSES -->
+      <section id="view-responses" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Guarded Response Queue</h2>
+              <div class="panel-sub">Monitor mode by default &middot; Approve or undo kill, quarantine, and host isolation</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Time</th><th>Action</th><th>Status</th><th>Target</th><th>Details</th><th>Analyst Controls</th></tr></thead>
+              <tbody id="responsesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROCESS TREE -->
+      <section id="view-processes" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Live Process Tree</h2>
+              <div class="panel-sub">Keyed by (pid, start_time_ms) to prevent PID-reuse collisions</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>PID</th><th>PPID</th><th>Process</th><th>User</th><th>Image</th><th>Command Line</th></tr></thead>
+              <tbody id="procsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- MITRE MATRIX -->
+      <section id="view-mitre" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">MITRE ATT&amp;CK Detection Coverage</h2>
+              <div class="panel-sub">Cross-platform YAML rules (red border = triggered in current session)</div>
+            </div>
+          </div>
+          <div class="mitre-grid" id="mitreGrid"></div>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <div class="card section">
-    <h2>Live Detections (MITRE ATT&amp;CK)</h2>
-    <table>
-      <thead>
-        <tr><th>Time</th><th>Severity</th><th>MITRE</th><th>Rule</th><th>Process &amp; Lineage</th><th>Summary</th></tr>
-      </thead>
-      <tbody id="alertsBody"></tbody>
-    </table>
-  </div>
-
-  <div class="card section">
-    <h2>Guarded Response Queue</h2>
-    <table>
-      <thead>
-        <tr><th>Time</th><th>Action</th><th>Status</th><th>Target</th><th>Details</th><th>Controls</th></tr>
-      </thead>
-      <tbody id="responsesBody"></tbody>
-    </table>
+  <!-- Forensic Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer(event)">
+    <div class="drawer" onclick="event.stopPropagation()">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0; font-size:1.05rem;">Forensic Alert Detail</h2>
+        <button class="btn" onclick="document.getElementById('drawerBackdrop').classList.remove('open')">Close</button>
+      </div>
+      <div id="drawerBody" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
   </div>
 
   <script>
+    let state = { status: null, alerts: [], responses: [], processes: [], rules: [] };
+
+    function switchView(name, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${name}`).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const titles = {
+        overview: 'SOC Overview',
+        alerts: 'Live Detections',
+        responses: 'Guarded Response Queue',
+        processes: 'Process Tree',
+        mitre: 'MITRE ATT&CK Coverage'
+      };
+      document.getElementById('viewTitle').textContent = titles[name] || 'SOC Console';
+    }
+
     async function changeMode(mode) {
       await fetch('/api/mode', {
         method: 'POST',
@@ -93,52 +482,195 @@
       });
       refresh();
     }
-    async function approve(id) {
+
+    async function approve(id, ev) {
+      if (ev) ev.stopPropagation();
       await fetch(`/api/responses/${id}/approve`, { method: 'POST' });
       refresh();
     }
-    async function undo(id) {
+
+    async function undo(id, ev) {
+      if (ev) ev.stopPropagation();
       await fetch(`/api/responses/${id}/undo`, { method: 'POST' });
       refresh();
     }
+
+    function renderLineage(lineageStr) {
+      const parts = (lineageStr || '').split(' -> ').filter(Boolean);
+      return `<div class="lineage">${parts.map((p, i) =>
+        `<span class="proc-node">${escapeHtml(p)}</span>${i < parts.length - 1 ? '<span class="proc-arrow">&rarr;</span>' : ''}`
+      ).join('')}</div>`;
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function openAlertDrawer(alertId) {
+      const a = state.alerts.find(x => x.id === alertId);
+      if (!a) return;
+      const resp = state.responses.find(r => r.alert_id === a.id);
+      document.getElementById('drawerBody').innerHTML = `
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="badge sev-${a.severity}">${a.severity.toUpperCase()} (${a.score})</span>
+          <span class="mitre-tag">${escapeHtml(a.mitre_id)}</span>
+          <span class="panel-sub">${escapeHtml(a.mitre_tactic)}</span>
+        </div>
+        <div class="kv"><div class="kv-k">Rule</div><div class="kv-v">${escapeHtml(a.rule_id)} &mdash; ${escapeHtml(a.rule_name)}</div></div>
+        <div class="kv"><div class="kv-k">Process Lineage</div><div>${renderLineage(a.lineage)}</div></div>
+        <div class="kv"><div class="kv-k">Summary</div><div class="kv-v">${escapeHtml(a.summary)}</div></div>
+        ${a.target_path ? `<div class="kv"><div class="kv-k">Target Path</div><div class="kv-v">${escapeHtml(a.target_path)}</div></div>` : ''}
+        ${resp ? `
+          <div class="kv">
+            <div class="kv-k">Response Status (${escapeHtml(resp.action)})</div>
+            <div class="kv-v" style="margin-bottom:8px;">${escapeHtml(resp.status)} &mdash; ${escapeHtml(resp.details)}</div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-danger" onclick="approve('${resp.id}', event)">Approve Action</button>
+              <button class="btn" onclick="undo('${resp.id}', event)">Undo</button>
+            </div>
+          </div>
+        ` : ''}
+      `;
+      document.getElementById('drawerBackdrop').classList.add('open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawerBackdrop').classList.remove('open');
+    }
+
+    function renderAlerts() {
+      const q = (document.getElementById('alertSearch').value || '').toLowerCase();
+      const sev = document.getElementById('sevFilter').value;
+      const filtered = state.alerts.filter(a => {
+        if (sev !== 'all' && a.severity !== sev) return false;
+        if (!q) return true;
+        return `${a.rule_id} ${a.rule_name} ${a.mitre_id} ${a.process_name} ${a.summary} ${a.lineage}`.toLowerCase().includes(q);
+      });
+
+      document.getElementById('alertsBody').innerHTML = filtered.map(a => `
+        <tr onclick="openAlertDrawer('${a.id}')">
+          <td style="font-family:var(--mono); white-space:nowrap;">${new Date(a.timestamp).toLocaleTimeString()}</td>
+          <td><span class="badge sev-${a.severity}">${a.severity.toUpperCase()} (${a.score})</span></td>
+          <td><span class="mitre-tag">${escapeHtml(a.mitre_id)}</span></td>
+          <td><strong>${escapeHtml(a.rule_name)}</strong><div class="panel-sub">${escapeHtml(a.mitre_tactic)}</div></td>
+          <td>${renderLineage(a.lineage)}</td>
+          <td>${escapeHtml(a.summary)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="panel-sub">No matching alerts.</td></tr>';
+    }
+
+    function renderAll() {
+      const st = state.status;
+      if (!st) return;
+
+      document.getElementById('osChip').textContent = `${st.platform} \u00b7 ${st.sensor.sensor_name || 'sensor'}`;
+      document.querySelectorAll('#modeSeg button').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === st.mode);
+      });
+
+      const maxScore = state.alerts.reduce((m, a) => Math.max(m, a.score || 0), 0);
+      const critCount = state.alerts.filter(a => a.severity === 'critical').length;
+      document.getElementById('kRisk').textContent = maxScore;
+      document.getElementById('kRisk').style.color = maxScore >= 85 ? 'var(--crit)' : maxScore >= 60 ? 'var(--high)' : 'var(--low)';
+      document.getElementById('kAlerts').textContent = state.alerts.length;
+      document.getElementById('kCritSub').textContent = `${critCount} critical detections`;
+      document.getElementById('kEvents').textContent = st.sensor.events_captured || st.events_stored;
+      document.getElementById('kSensorName').textContent = st.sensor.active ? 'Live stream active' : (st.sensor.sensor_name || 'Replay / passive');
+      document.getElementById('kProcs').textContent = st.process_tree_nodes;
+      document.getElementById('kCircuit').textContent = st.circuit_tripped ? 'TRIPPED' : 'OK';
+      document.getElementById('kCircuit').style.color = st.circuit_tripped ? 'var(--crit)' : 'var(--low)';
+      document.getElementById('kRulesSub').textContent = `${st.rules_loaded} ATT&CK rules loaded`;
+
+      document.getElementById('navAlertsCount').textContent = state.alerts.length;
+      document.getElementById('navRespsCount').textContent = state.responses.length;
+      document.getElementById('navProcsCount').textContent = state.processes.length;
+      document.getElementById('navRulesCount').textContent = state.rules.length;
+
+      document.getElementById('overviewAlertsBody').innerHTML = state.alerts.slice(0, 5).map(a => `
+        <tr onclick="openAlertDrawer('${a.id}')">
+          <td><span class="badge sev-${a.severity}">${a.severity.toUpperCase()}</span></td>
+          <td><span class="mitre-tag">${escapeHtml(a.mitre_id)}</span></td>
+          <td><strong>${escapeHtml(a.rule_name)}</strong></td>
+          <td>${renderLineage(a.lineage)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="panel-sub">No detections yet.</td></tr>';
+
+      const totalA = Math.max(state.alerts.length, 1);
+      const sevs = [
+        ['Critical', 'critical', 'var(--crit)'],
+        ['High', 'high', 'var(--high)'],
+        ['Medium', 'medium', 'var(--med)'],
+        ['Low', 'low', 'var(--low)'],
+      ];
+      document.getElementById('sevBars').innerHTML = sevs.map(([label, key, color]) => {
+        const cnt = state.alerts.filter(a => a.severity === key).length;
+        const pct = Math.round((cnt / totalA) * 100);
+        return `
+          <div class="sev-row">
+            <span>${label}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${color};"></div></div>
+            <span style="text-align:right; font-family:var(--mono);">${cnt}</span>
+          </div>
+        `;
+      }).join('');
+
+      const tactics = [...new Set(state.alerts.map(a => a.mitre_tactic))];
+      document.getElementById('tacticChips').innerHTML = tactics.map(t =>
+        `<span class="status-tag">${escapeHtml(t)}</span>`
+      ).join('') || '<span class="panel-sub">No active tactics</span>';
+
+      renderAlerts();
+
+      document.getElementById('responsesBody').innerHTML = state.responses.map(r => `
+        <tr>
+          <td style="font-family:var(--mono); white-space:nowrap;">${new Date(r.timestamp).toLocaleTimeString()}</td>
+          <td style="font-family:var(--mono);">${escapeHtml(r.action)}</td>
+          <td><span class="status-tag">${escapeHtml(r.status)}</span></td>
+          <td style="font-family:var(--mono);">${escapeHtml(r.process_name)} (${r.pid})</td>
+          <td>${escapeHtml(r.details)}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-danger" onclick="approve('${r.id}', event)">Approve</button>
+            <button class="btn" onclick="undo('${r.id}', event)">Undo</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="panel-sub">No response actions queued.</td></tr>';
+
+      document.getElementById('procsBody').innerHTML = state.processes.map(p => `
+        <tr>
+          <td style="font-family:var(--mono);">${p.key.pid}</td>
+          <td style="font-family:var(--mono);">${p.parent_key ? p.parent_key.pid : '-'}</td>
+          <td><strong>${escapeHtml(p.name)}</strong></td>
+          <td style="font-family:var(--mono);">${escapeHtml(p.user || '-')}</td>
+          <td style="font-family:var(--mono); font-size:0.75rem;">${escapeHtml(p.image)}</td>
+          <td style="font-family:var(--mono); font-size:0.75rem;">${escapeHtml(p.cmdline)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="panel-sub">No processes recorded yet.</td></tr>';
+
+      const firedIds = new Set(state.alerts.map(a => a.rule_id));
+      document.getElementById('mitreGrid').innerHTML = state.rules.map(r => `
+        <div class="mitre-card ${firedIds.has(r.id) ? 'triggered' : ''}">
+          <div class="mitre-card-top">
+            <span class="mitre-tag">${escapeHtml(r.mitre_id)}</span>
+            <span class="badge sev-${r.severity}">${escapeHtml(r.platform)}</span>
+          </div>
+          <div style="font-weight:700; font-size:0.84rem; margin-bottom:4px;">${escapeHtml(r.name)}</div>
+          <div class="panel-sub">${escapeHtml(r.mitre_tactic)} &middot; ${escapeHtml(r.id)}</div>
+        </div>
+      `).join('');
+    }
+
     async function refresh() {
-      const [st, alerts, resps] = await Promise.all([
+      const [status, alerts, responses, processes, rules] = await Promise.all([
         fetch('/api/status').then(r => r.json()),
         fetch('/api/alerts').then(r => r.json()),
         fetch('/api/responses').then(r => r.json()),
+        fetch('/api/processes').then(r => r.json()),
+        fetch('/api/rules').then(r => r.json()),
       ]);
-      document.getElementById('modeSelect').value = st.mode;
-      document.getElementById('mPlatform').textContent = `${st.platform} (${st.sensor.sensor_name || 'init'})`;
-      document.getElementById('mEvents').textContent = st.sensor.events_captured || st.events_stored;
-      document.getElementById('mProcs').textContent = st.process_tree_nodes;
-      document.getElementById('mRules').textContent = st.rules_loaded;
-      document.getElementById('mCircuit').textContent = st.circuit_tripped ? 'TRIPPED' : 'OK';
-
-      document.getElementById('alertsBody').innerHTML = alerts.map(a => `
-        <tr>
-          <td class="mono">${new Date(a.timestamp).toLocaleTimeString()}</td>
-          <td><span class="badge sev-${a.severity}">${a.severity.toUpperCase()} (${a.score})</span></td>
-          <td><span class="badge mitre">${a.mitre_id}</span></td>
-          <td><strong>${a.rule_name}</strong><div class="subtitle">${a.mitre_tactic}</div></td>
-          <td class="mono">${a.lineage}</td>
-          <td>${a.summary}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="6" class="subtitle">No alerts yet.</td></tr>';
-
-      document.getElementById('responsesBody').innerHTML = resps.map(r => `
-        <tr>
-          <td class="mono">${new Date(r.timestamp).toLocaleTimeString()}</td>
-          <td class="mono">${r.action}</td>
-          <td><span class="badge mitre">${r.status}</span></td>
-          <td class="mono">${r.process_name} (${r.pid})</td>
-          <td>${r.details}</td>
-          <td>
-            <button onclick="approve('${r.id}')">Approve</button>
-            <button onclick="undo('${r.id}')">Undo</button>
-          </td>
-        </tr>
-      `).join('') || '<tr><td colspan="6" class="subtitle">No response records yet.</td></tr>';
+      state = { status, alerts, responses, processes, rules };
+      renderAll();
     }
+
     refresh();
     setInterval(refresh, 3000);
   </script>
